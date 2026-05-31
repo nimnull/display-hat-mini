@@ -161,8 +161,9 @@ sudo systemctl enable --now slint-demo.service
   check). The output is architecture-independent data, so you can build it on any machine.
 
 - **`config.txt.snippet`** — the `dtoverlay=mipi-dbi-spi,…` block plus all `dtparam`s
-  (geometry, `dc-gpio=9`, `backlight-gpio=13`, `write-only,cpha,cpol`, `speed=60000000`).
-  Append to `/boot/firmware/config.txt`. Inline comments explain each line and the orientation knob.
+  (geometry, `dc-gpio=9`, `backlight-pwm` on GPIO13/PWM1, `write-only,cpha,cpol`, `speed=60000000`).
+  Append to `/boot/firmware/config.txt`. Inline comments explain each line, the PWM-vs-on/off
+  backlight choice, and the orientation knob.
 
 - **`install-on-pi.sh`** — run *on the Pi*: prints the kernel version (regression check),
   downloads `mipi-dbi-cmd`, writes the init sequence, compiles + round-trip-verifies it, installs
@@ -251,14 +252,15 @@ Pimoroni Display HAT Mini — BCM (GPIO) pin assignments:
 | LCD chip-select | CE1 (BCM7) | `spi0-1` in the overlay |
 | LCD clock / data | SCLK 11, MOSI 10 | fixed by SPI0 |
 | LCD Data/Command | **9** | normally MISO — why `write-only` is required |
-| Backlight | **13** | on/off; also a hardware-PWM pin |
+| Backlight | **13** | PWM dimming via hardware PWM ch.1 (`backlight-pwm`); or on/off (`backlight-gpio`) |
 | LCD reset | — | tied to board reset; no GPIO (correct to omit) |
 | Buttons A / B / X / Y | 5 / 6 / 16 / 24 | active-low; enable pull-ups |
 | RGB LED R / G / B | 17 / 27 / 22 | active-low |
 
 Driver facts (as verified): panel is `/dev/fb0` (it's `card1`; HDMI/vc4 is `card0` and unused),
-RGB565, backlight at `/sys/class/backlight/backlight_gpio/`. The overlay cleanly takes CE1 away
-from `spidev` (`/dev/spidev0.1` disappears; `spidev0.0` on CE0 remains).
+RGB565, backlight at `/sys/class/backlight/backlight_pwm/` (`max_brightness=15`, PWM-dimmable;
+it's `backlight_gpio` with `max_brightness=1` if you use the on/off `backlight-gpio` param instead).
+The overlay cleanly takes CE1 away from `spidev` (`/dev/spidev0.1` disappears; `spidev0.0` on CE0 remains).
 
 ---
 

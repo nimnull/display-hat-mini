@@ -1,15 +1,19 @@
 # ── Pimoroni Display HAT Mini (ST7789V2, 320x240) ────────────────────────────
-# Add to /boot/firmware/config.txt. Requires /lib/firmware/panel.bin (build it
-# with install-on-pi.sh). This is the PROVEN first-light config (notro wiki):
-# 40 MHz + SPI mode 3 (cpha,cpol). Once you have pixels you can experiment with
-# 60 MHz and dropping cpha/cpol (that matches Pimoroni's own Python library).
+# Append to /boot/firmware/config.txt. Requires /lib/firmware/panel.bin (build it
+# with install-on-pi.sh). This is the live appliance config: 60 MHz + SPI mode 3
+# (cpha,cpol), with PWM backlight dimming on GPIO13.
+# First-light tip: 40 MHz is the conservative proven value (notro wiki). If you
+# see speckle before the panel binds, set speed=40000000, get pixels, then bump.
 
-dtoverlay=mipi-dbi-spi,spi0-1,speed=40000000
+dtoverlay=mipi-dbi-spi,spi0-1,speed=60000000
 dtparam=width=320,height=240
 dtparam=width-mm=41,height-mm=31
-dtparam=write-only,cpha,cpol
 dtparam=dc-gpio=9
-dtparam=backlight-gpio=13
+dtparam=backlight-pwm
+dtparam=backlight-pwm-chan=1
+dtparam=backlight-pwm-gpio=13
+dtparam=backlight-pwm-func=4
+dtparam=write-only,cpha,cpol
 
 # Notes:
 #  - spi0-1  = SPI0, CE1 (BCM7) -> the HAT's LCD chip-select.
@@ -19,3 +23,8 @@ dtparam=backlight-gpio=13
 #    relies on power-on reset + SLPOUT. That's correct, not a missing line.
 #  - width-mm/height-mm only affect reported DPI (font scaling), not function.
 #    41x31 is the ~2.0" active area; 58x43 (your original) is the PCB outline.
+#  - backlight-pwm enables variable dimming through the mipi-dbi-spi overlay's
+#    built-in pwm-backlight node — NO custom .dtbo needed. GPIO13 = PWM channel 1
+#    (chan=1) in ALT0 (func=4). Result: /sys/class/backlight/backlight_pwm with
+#    max_brightness=15, DRM-managed (the panel node owns it). For plain on/off
+#    instead, replace the four backlight-pwm lines with: dtparam=backlight-gpio=13
