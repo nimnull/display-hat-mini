@@ -7,6 +7,7 @@ venv/
 # Runtime artifacts (created on the Pi at run time)
 *.log
 *.pid
+slint-demo/weather-cache.json
 
 # Large offline Slint wheel — fetch via the `pip download` command in the README
 slint-demo/wheels/

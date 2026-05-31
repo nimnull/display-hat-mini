@@ -1,107 +1,112 @@
-// Display HAT Mini — modern Slint UI, 320x240, software-rendered to /dev/dri/card1.
-// Fonts embedded via import (bypasses the missing system fontconfig entirely).
-// Animations fire ONLY on property change (button press) — the panel stays
-// silent on SPI when idle, which is the right discipline for a DBI display.
+// Display HAT Mini — weather widget, 320x240, software-rendered to /dev/dri/card1.
+//
+// Renderer constraints (linuxkms-software / SoftwareRenderer) that shaped this file:
+//   * NO rotation, NO runtime scaling  -> weather symbols come from an icon FONT
+//     (Weather Icons, OFL) rendered as plain Text, not SVG/Path. Crisp at any size.
+//   * NO `clip: true` together with `border-radius` -> never clip; every Text is
+//     sized so its content fits its box (short labels, compact temps).
+//   * Animations would mean continuous SPI traffic -> none here; the panel only
+//     repaints when Python pushes new data (every ~15 min or on a button press).
+//
+// All display strings (including the glyph chars) are computed in run.py and pushed
+// in via the `in` properties below. This file knows nothing about "weather codes".
 
 import "Inter-Regular.ttf";
 import "Inter-SemiBold.ttf";
 import "Inter-Bold.ttf";
+import "weathericons-regular-webfont.ttf";
+
+export struct DayForecast {
+    dow: string,        // "Mon"
+    icon: string,       // Weather Icons glyph char
+    hi: string,         // "22°"
+    lo: string,         // "9°"
+}
 
 export component MainWindow inherits Window {
     width: 320px;
     height: 240px;
     default-font-family: "Inter";
     default-font-size: 14px;
-    background: @linear-gradient(180deg, #0b1020 0%, #0f1531 100%);
+    background: @linear-gradient(180deg, #0b1020 0%, #0f1531 60%, #131a38 100%);
 
-    // Driven from Python (GPIO buttons):
-    in property <int> presses: 0;
-    in property <string> device: "pizero2";
+    // ---- Driven from Python ----
+    in property <string> place: "—";
+    in property <string> region: "";
+    in property <string> current-icon: "";   // Weather Icons glyph
+    in property <string> temp: "—";           // "10°"
+    in property <string> unit: "°C";
+    in property <string> condition: "";
+    in property <string> feels: "—";
+    in property <string> humidity: "—";
+    in property <string> wind: "—";
+    in property <string> updated: "—";        // "22:14"
+    in property <string> status: "…";         // live | stale | offline
+    in property <[DayForecast]> forecast: [];
 
-    // ---------- Header ----------
-    Rectangle {   // accent status dot
-        x: 16px; y: 19px; width: 10px; height: 10px;
-        border-radius: 5px;
-        background: #38bdf8;
+    property <color> status-color:
+        root.status == "live"  ? #34d399 :
+        root.status == "stale" ? #fbbf24 : #f87171;
+
+    // ================= Header =================
+    Text { x: 16px; y: 11px; text: root.place;  font-size: 17px; font-weight: 700; color: #f1f5f9; }
+    Text { x: 16px; y: 33px; text: root.region; font-size: 11px; font-weight: 400; color: #94a3b8; }
+
+    Rectangle {   // status pill
+        x: 236px; y: 12px; width: 68px; height: 22px;
+        border-radius: 11px; background: #11182f;
+        border-width: 1px; border-color: #233155;
+        Rectangle { x: 11px; y: 8px; width: 6px; height: 6px; border-radius: 3px; background: root.status-color; }
+        Text { x: 23px; y: 4px; text: root.status; font-size: 11px; font-weight: 600; color: root.status-color; }
     }
-    Text {
-        x: 34px; y: 12px;
-        text: "Display HAT Mini";
-        font-size: 15px; font-weight: 600; color: #e2e8f0;
+    Text {        // "°C · 22:14" (also makes the C/F toggle unambiguous)
+        x: 196px; y: 37px; width: 108px; horizontal-alignment: right;
+        text: root.unit + "  ·  " + root.updated;
+        font-size: 10px; font-weight: 400; color: #94a3b8;
     }
-    Text {
-        x: 34px; y: 31px;
-        text: "Slint  software renderer";
-        font-size: 11px; font-weight: 400; color: #64748b;
-    }
-    // "live" pill, top-right
+
+    // ================= Current conditions card =================
     Rectangle {
-        x: 236px; y: 14px; width: 68px; height: 22px;
-        border-radius: 11px;
-        background: #0f2a1d;
-        border-width: 1px; border-color: #1f5132;
-        Rectangle {
-            x: 12px; y: 8px; width: 6px; height: 6px;
-            border-radius: 3px; background: #34d399;
-        }
-        Text {
-            x: 24px; y: 4px; text: "live";
-            font-size: 12px; font-weight: 600; color: #34d399;
-        }
-    }
-
-    // ---------- Counter card ----------
-    Rectangle {
-        x: 16px; y: 60px; width: 288px; height: 108px;
-        border-radius: 18px;
-        background: #141b30;
+        x: 12px; y: 50px; width: 296px; height: 104px;
+        border-radius: 18px; background: #141b30;
         border-width: 1px; border-color: #232c47;
 
+        // big weather glyph
         Text {
-            x: 22px; y: 16px;
-            text: "PRESSES";
-            font-size: 11px; font-weight: 600; color: #64748b;
-            letter-spacing: 2px;
+            x: 12px; y: 13px; width: 80px; height: 78px;
+            vertical-alignment: center; horizontal-alignment: center;
+            text: root.current-icon; font-family: "Weather Icons";
+            font-size: 56px; color: #e2e8f0;
         }
-        Text {   // the big number
-            x: 22px; y: 28px;
-            text: "\{presses}";
-            font-size: 50px; font-weight: 700; color: #38bdf8;
-        }
+        // temperature
+        Text { x: 98px; y: 10px; text: root.temp;      font-size: 46px; font-weight: 700; color: #f8fafc; }
+        // condition label (room is ample here; forecast columns carry no label)
+        Text { x: 100px; y: 67px; text: root.condition; font-size: 13px; font-weight: 600; color: #94a3b8; }
 
-        // meter track
-        Rectangle {
-            x: 22px; y: parent.height - 24px;
-            width: parent.width - 44px; height: 8px;
-            border-radius: 4px; background: #232c47;
+        // right-hand stats column (labels left, values right-aligned to the card edge)
+        Text { x: 200px; y: 15px; text: "Feels like"; font-size: 11px; color: #94a3b8; }
+        Text { x: 200px; y: 15px; width: 88px; horizontal-alignment: right; text: root.feels;    font-size: 13px; font-weight: 600; color: #cbd5e1; }
+        Text { x: 200px; y: 43px; text: "Humidity";   font-size: 11px; color: #94a3b8; }
+        Text { x: 200px; y: 43px; width: 88px; horizontal-alignment: right; text: root.humidity; font-size: 13px; font-weight: 600; color: #cbd5e1; }
+        Text { x: 200px; y: 71px; text: "Wind";       font-size: 11px; color: #94a3b8; }
+        Text { x: 200px; y: 71px; width: 88px; horizontal-alignment: right; text: root.wind;     font-size: 13px; font-weight: 600; color: #cbd5e1; }
+    }
 
-            // meter fill — cyclic 0..10, eases on each press
-            Rectangle {
-                x: 0; y: 0; height: 8px;
-                border-radius: 4px;
-                background: @linear-gradient(90deg, #38bdf8 0%, #818cf8 100%);
-                width: parent.width * (mod(root.presses, 10) / 10.0);
-                animate width { duration: 260ms; easing: ease-out; }
+    // ================= 5-day forecast strip =================
+    HorizontalLayout {
+        x: 8px; y: 160px; width: 304px; height: 74px;
+        spacing: 0px;
+        for day in root.forecast: VerticalLayout {
+            alignment: center; spacing: 4px;
+            Text { text: day.dow;  font-size: 12px; font-weight: 600; color: #94a3b8; horizontal-alignment: center; }
+            Text { text: day.icon; font-family: "Weather Icons"; font-size: 26px; color: #cbd5e1; horizontal-alignment: center; }
+            // low–high range on one line — keeps each color, fits the column height
+            HorizontalLayout {
+                alignment: center; spacing: 3px;
+                Text { text: day.lo; font-size: 12px; font-weight: 400; color: #94a3b8; }
+                Text { text: "–";    font-size: 12px; font-weight: 400; color: #94a3b8; }
+                Text { text: day.hi; font-size: 12px; font-weight: 700; color: #f1f5f9; }
             }
         }
     }
-
-    // ---------- Footer: button hints ----------
-    Rectangle {   // keycap A
-        x: 16px; y: 188px; width: 38px; height: 32px;
-        border-radius: 9px; background: #1b2540;
-        border-width: 1px; border-color: #2b3a63;
-        Text { text: "A"; font-size: 16px; font-weight: 700; color: #e2e8f0;
-               x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
-    }
-    Text { x: 60px; y: 196px; text: "increment"; font-size: 13px; color: #94a3b8; }
-
-    Rectangle {   // keycap B
-        x: 168px; y: 188px; width: 38px; height: 32px;
-        border-radius: 9px; background: #1b2540;
-        border-width: 1px; border-color: #2b3a63;
-        Text { text: "B"; font-size: 16px; font-weight: 700; color: #e2e8f0;
-               x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
-    }
-    Text { x: 212px; y: 196px; text: "reset"; font-size: 13px; color: #94a3b8; }
 }

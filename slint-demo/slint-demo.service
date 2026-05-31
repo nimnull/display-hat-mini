@@ -1,7 +1,8 @@
 [Unit]
 Description=Slint UI on Pimoroni Display HAT Mini (owns the panel via DRM/KMS)
 Documentation=https://slint.dev
-After=multi-user.target
+After=multi-user.target network-online.target
+Wants=network-online.target
 # Crash-loop guard: if it fails >3x in 60s, give up so the console returns for debugging.
 StartLimitIntervalSec=60
 StartLimitBurst=3

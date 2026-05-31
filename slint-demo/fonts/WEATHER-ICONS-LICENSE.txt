@@ -1,0 +1,8 @@
+weathericons-regular-webfont.ttf — "Weather Icons"
+Copyright (c) Erik Flowers <erik@helloerik.com>, Lukas Bischoff (v1 fork author)
+Project: https://erikflowers.github.io/weather-icons/
+
+The FONT is licensed under the SIL Open Font License, Version 1.1
+(the same license text reproduced in OFL.txt in this directory).
+The project's CODE is licensed under MIT and its documentation under
+CC BY 3.0, but only the font binary is redistributed here.
