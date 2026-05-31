@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Runtime artifacts (created on the Pi at run time)
+*.log
+*.pid
+
+# Large offline Slint wheel — fetch via the `pip download` command in the README
+slint-demo/wheels/
+
+# macOS
+.DS_Store

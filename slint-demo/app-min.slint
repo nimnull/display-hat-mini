@@ -1,0 +1,15 @@
+// Rung-3 minimal pipeline test: one Rectangle + one Text, no animation, no input.
+// Purpose: prove Slint can acquire card1 (the panel) over SSH via linuxkms-software.
+export component MainWindow inherits Window {
+    width: 320px;
+    height: 240px;
+    background: #0f172a;
+    Text {
+        text: "Slint → panel ✓";
+        color: #38bdf8;
+        font-size: 24px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

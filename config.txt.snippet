@@ -1,0 +1,21 @@
+# ── Pimoroni Display HAT Mini (ST7789V2, 320x240) ────────────────────────────
+# Add to /boot/firmware/config.txt. Requires /lib/firmware/panel.bin (build it
+# with install-on-pi.sh). This is the PROVEN first-light config (notro wiki):
+# 40 MHz + SPI mode 3 (cpha,cpol). Once you have pixels you can experiment with
+# 60 MHz and dropping cpha/cpol (that matches Pimoroni's own Python library).
+
+dtoverlay=mipi-dbi-spi,spi0-1,speed=40000000
+dtparam=width=320,height=240
+dtparam=width-mm=41,height-mm=31
+dtparam=write-only,cpha,cpol
+dtparam=dc-gpio=9
+dtparam=backlight-gpio=13
+
+# Notes:
+#  - spi0-1  = SPI0, CE1 (BCM7) -> the HAT's LCD chip-select.
+#  - dc-gpio=9 is BCM9 (normally MISO); the HAT repurposes it as Data/Command,
+#    which is WHY 'write-only' is mandatory (no MISO return path exists).
+#  - No reset-gpio: the HAT ties LCD reset to the board, so the init sequence
+#    relies on power-on reset + SLPOUT. That's correct, not a missing line.
+#  - width-mm/height-mm only affect reported DPI (font scaling), not function.
+#    41x31 is the ~2.0" active area; 58x43 (your original) is the PCB outline.

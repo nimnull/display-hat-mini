@@ -1,0 +1,107 @@
+// Display HAT Mini — modern Slint UI, 320x240, software-rendered to /dev/dri/card1.
+// Fonts embedded via import (bypasses the missing system fontconfig entirely).
+// Animations fire ONLY on property change (button press) — the panel stays
+// silent on SPI when idle, which is the right discipline for a DBI display.
+
+import "Inter-Regular.ttf";
+import "Inter-SemiBold.ttf";
+import "Inter-Bold.ttf";
+
+export component MainWindow inherits Window {
+    width: 320px;
+    height: 240px;
+    default-font-family: "Inter";
+    default-font-size: 14px;
+    background: @linear-gradient(180deg, #0b1020 0%, #0f1531 100%);
+
+    // Driven from Python (GPIO buttons):
+    in property <int> presses: 0;
+    in property <string> device: "pizero2";
+
+    // ---------- Header ----------
+    Rectangle {   // accent status dot
+        x: 16px; y: 19px; width: 10px; height: 10px;
+        border-radius: 5px;
+        background: #38bdf8;
+    }
+    Text {
+        x: 34px; y: 12px;
+        text: "Display HAT Mini";
+        font-size: 15px; font-weight: 600; color: #e2e8f0;
+    }
+    Text {
+        x: 34px; y: 31px;
+        text: "Slint  software renderer";
+        font-size: 11px; font-weight: 400; color: #64748b;
+    }
+    // "live" pill, top-right
+    Rectangle {
+        x: 236px; y: 14px; width: 68px; height: 22px;
+        border-radius: 11px;
+        background: #0f2a1d;
+        border-width: 1px; border-color: #1f5132;
+        Rectangle {
+            x: 12px; y: 8px; width: 6px; height: 6px;
+            border-radius: 3px; background: #34d399;
+        }
+        Text {
+            x: 24px; y: 4px; text: "live";
+            font-size: 12px; font-weight: 600; color: #34d399;
+        }
+    }
+
+    // ---------- Counter card ----------
+    Rectangle {
+        x: 16px; y: 60px; width: 288px; height: 108px;
+        border-radius: 18px;
+        background: #141b30;
+        border-width: 1px; border-color: #232c47;
+
+        Text {
+            x: 22px; y: 16px;
+            text: "PRESSES";
+            font-size: 11px; font-weight: 600; color: #64748b;
+            letter-spacing: 2px;
+        }
+        Text {   // the big number
+            x: 22px; y: 28px;
+            text: "\{presses}";
+            font-size: 50px; font-weight: 700; color: #38bdf8;
+        }
+
+        // meter track
+        Rectangle {
+            x: 22px; y: parent.height - 24px;
+            width: parent.width - 44px; height: 8px;
+            border-radius: 4px; background: #232c47;
+
+            // meter fill — cyclic 0..10, eases on each press
+            Rectangle {
+                x: 0; y: 0; height: 8px;
+                border-radius: 4px;
+                background: @linear-gradient(90deg, #38bdf8 0%, #818cf8 100%);
+                width: parent.width * (mod(root.presses, 10) / 10.0);
+                animate width { duration: 260ms; easing: ease-out; }
+            }
+        }
+    }
+
+    // ---------- Footer: button hints ----------
+    Rectangle {   // keycap A
+        x: 16px; y: 188px; width: 38px; height: 32px;
+        border-radius: 9px; background: #1b2540;
+        border-width: 1px; border-color: #2b3a63;
+        Text { text: "A"; font-size: 16px; font-weight: 700; color: #e2e8f0;
+               x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    }
+    Text { x: 60px; y: 196px; text: "increment"; font-size: 13px; color: #94a3b8; }
+
+    Rectangle {   // keycap B
+        x: 168px; y: 188px; width: 38px; height: 32px;
+        border-radius: 9px; background: #1b2540;
+        border-width: 1px; border-color: #2b3a63;
+        Text { text: "B"; font-size: 16px; font-weight: 700; color: #e2e8f0;
+               x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    }
+    Text { x: 212px; y: 196px; text: "reset"; font-size: 13px; color: #94a3b8; }
+}

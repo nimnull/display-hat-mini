@@ -1,0 +1,23 @@
+# Pimoroni Display HAT Mini -- ST7789V2, 320x240 IPS
+# Init sequence for the panel-mipi-dbi DRM driver.
+# Source: notro/panel-mipi-dbi wiki (Displays page), proven-working entry.
+# Compile with:  ./mipi-dbi-cmd panel.bin panel.txt
+# Install as:    /lib/firmware/panel.bin   (default name when no custom DT compatible)
+
+command 0x11            # SLPOUT  - exit sleep mode
+delay 120               # datasheet: >120ms after sleep-out before further commands
+
+command 0x26 0x04       # GAMSET  - select gamma curve 3
+command 0x3A 0x05       # COLMOD  - pixel format = 16bpp / RGB565
+delay 20
+
+command 0x36 0xA0       # MADCTL  - memory access ctrl: MY|MV (landscape). <-- ORIENTATION KNOB
+delay 10
+
+command 0xBA 0x04       # enable gamma
+command 0x21            # INVON   - display inversion ON (required for this normally-black IPS panel)
+command 0x13            # NORON   - normal display mode on (partial off)
+delay 10
+
+command 0xB1 0x06 0x01 0x01   # FRMCTR1 - frame rate control (~100 Hz)
+command 0x29            # DISPON  - display on
