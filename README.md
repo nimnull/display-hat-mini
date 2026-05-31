@@ -266,7 +266,7 @@ The overlay cleanly takes CE1 away from `spidev` (`/dev/spidev0.1` disappears; `
 
 ## Credits & licenses
 
-- **Your code** in this repo (the `.slint`, `.py`, scripts, configs) — **MIT**, see `LICENSE`.
+- **Code** in this repo (the `.slint`, `.py`, scripts, configs) — **MIT**, see `LICENSE`.
 - **`mipi-dbi-cmd`** — © Noralf Trønnes, **CC0** (public domain). From
   [notro/panel-mipi-dbi](https://github.com/notro/panel-mipi-dbi). The ST7789V2 init sequence is
   derived from that project's wiki.
